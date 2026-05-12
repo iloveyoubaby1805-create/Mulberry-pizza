@@ -1,0 +1,115 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Mulberry Food Mart Ordering</title>
+    <style>
+        :root { --hb-green: #007a33; --hb-red: #ee3124; }
+        body { font-family: 'Segoe UI', sans-serif; background: #f0f2f5; margin: 0; padding: 10px; }
+        .card { background: white; max-width: 500px; margin: auto; border-radius: 15px; box-shadow: 0 5px 15px rgba(0,0,0,0.1); overflow: hidden; }
+        .header { background: var(--hb-green); color: white; padding: 15px; text-align: center; border-bottom: 5px solid var(--hb-red); }
+        .content { padding: 15px; }
+        .price-banner { background: #fff3f2; color: var(--hb-red); text-align: center; padding: 10px; font-weight: bold; border-radius: 8px; margin-bottom: 15px; font-size: 1.4rem; border: 2px solid var(--hb-red); }
+        .topping-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 15px; }
+        .option-item { display: flex; align-items: center; padding: 8px; background: #f8f9fa; border-radius: 8px; font-size: 0.9rem; cursor: pointer; border: 1px solid #eee; }
+        input { margin-right: 10px; transform: scale(1.2); }
+        .btn-group { display: flex; gap: 5px; margin-bottom: 15px; }
+        .sub-btn { flex: 1; padding: 8px; border-radius: 5px; border: 1px solid #ccc; cursor: pointer; }
+        .order-btn { background: var(--hb-green); color: white; width: 100%; padding: 18px; border: none; border-radius: 10px; font-size: 1.2rem; font-weight: bold; cursor: pointer; }
+        .premium { border: 1px solid gold !important; background: #fffdf0 !important; }
+        #kill-screen { display:none; text-align:center; padding:50px; }
+    </style>
+</head>
+<body>
+
+<div id="kill-screen">
+    <h1 id="kill-title" style="color:var(--hb-red);">SYSTEM OFFLINE</h1>
+    <p id="kill-msg">We are currently not accepting online orders. Please see the counter.</p>
+</div>
+
+<div class="card" id="mainUI">
+    <div class="header">
+        <h1 style="margin:0; font-size: 1.4rem;">MULBERRY FOOD MART</h1>
+        <p style="margin:0;">HUNT BROTHERS PIZZA</p>
+    </div>
+    
+    <div class="content">
+        <div class="price-banner">TOTAL: $<span id="displayPrice">11.99</span></div>
+        
+        <h3>1. Crust</h3>
+        <div class="topping-grid">
+            <label class="option-item"><input type="radio" name="crust" value="Original" checked> Original</label>
+            <label class="option-item"><input type="radio" name="crust" value="Thin"> Thin Crust</label>
+        </div>
+
+        <h3>2. Choose Toppings</h3>
+        <div class="btn-group">
+            <button class="sub-btn" onclick="selectAll(true)">+ Select All Free</button>
+            <button class="sub-btn" onclick="selectAll(false)">- Clear All</button>
+        </div>
+        
+        <div class="topping-grid">
+            <label class="option-item"><input type="checkbox" name="top" value="Pepperoni" onchange="calc()"> Pepperoni</label>
+            <label class="option-item"><input type="checkbox" name="top" value="Mushrooms" onchange="calc()"> Mushrooms</label>
+            <label class="option-item"><input type="checkbox" name="top" value="Italian Sausage" onchange="calc()"> Italian Sausage</label>
+            <label class="option-item"><input type="checkbox" name="top" value="Jalapeno" onchange="calc()"> Jalapeño</label>
+            <label class="option-item"><input type="checkbox" name="top" value="Beef" onchange="calc()"> Beef</label>
+            <label class="option-item"><input type="checkbox" name="top" value="Bell Peppers" onchange="calc()"> Bell Peppers</label>
+            <label class="option-item"><input type="checkbox" name="top" value="Bacon" onchange="calc()"> Bacon</label>
+            <label class="option-item"><input type="checkbox" name="top" value="Black Olives" onchange="calc()"> Black Olives</label>
+            <label class="option-item"><input type="checkbox" name="top" value="Banana Peppers" onchange="calc()"> Banana Peppers</label>
+            <label class="option-item"><input type="checkbox" name="top" value="Onions" onchange="calc()"> Onions</label>
+        </div>
+
+        <h3>3. Premium Extras</h3>
+        <div class="topping-grid">
+            <label class="option-item premium"><input type="checkbox" id="cheese" name="top" value="Extra Cheese" onchange="calc()"> 🧀 Double Cheese (+$2.19)</label>
+            <label class="option-item premium"><input type="checkbox" id="pine" name="top" value="Pineapple" onchange="calc()"> 🍍 Pineapple (+$3.49)</label>
+        </div>
+        
+        <button class="order-btn" onclick="sendOrder()" id="obtn">PLACE ORDER</button>
+    </div>
+</div>
+
+<script>
+    const scriptURL = 'https://script.google.com/macros/s/AKfycbzXmaO5vT0___vIxkaEkuzAsToZVDeg9S1YUJRR8VIXMb7cj8koqf0Ili3KT17Fc9UnmA/exec'; 
+
+    function checkSystem() {
+        const hr = new Date().getHours();
+        fetch(scriptURL).then(r => r.json()).then(data => {
+            if (data.systemStatus !== "ACTIVE" || hr < 9 || hr >= 21) {
+                document.getElementById('mainUI').style.display = 'none';
+                document.getElementById('kill-screen').style.display = 'block';
+                if(data.systemStatus === "SOLD OUT") document.getElementById('kill-msg').innerText = "We are out of pizza dough for today!";
+            }
+        });
+    }
+    setInterval(checkSystem, 10000);
+
+    function selectAll(val) {
+        document.querySelectorAll('input[name="top"]').forEach(c => {
+            if(c.id !== 'pine' && c.id !== 'cheese') c.checked = val;
+        });
+        calc();
+    }
+
+    function calc() {
+        let total = 11.99;
+        if(document.getElementById('cheese').checked) total += 2.19;
+        if(document.getElementById('pine').checked) total += 3.49;
+        document.getElementById('displayPrice').innerText = total.toFixed(2);
+    }
+
+    function sendOrder() {
+        const data = {
+            crust: document.querySelector('input[name="crust"]:checked').value,
+            toppings: Array.from(document.querySelectorAll('input[name="top"]:checked')).map(t => t.value).join(', '),
+            price: document.getElementById('displayPrice').innerText
+        };
+        fetch(scriptURL, { method: 'POST', body: JSON.stringify(data) })
+        .then(() => alert("Order Sent! Wait for your status update."));
+    }
+</script>
+</body>
+</html>
